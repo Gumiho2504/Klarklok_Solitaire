@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 398701952644d4da38b16c67a395c23c, type: 3}
+  m_Name: TileVisuals
+  m_EditorClassIdentifier: Assembly-CSharp:KhlaKhlok.Data:TileVisualsSO
+  symbolVisuals:
+  - symbol: 0
+    sprite: {fileID: -796768402162109922, guid: 391414f371cef4795a259f2606a03fd5, type: 3}
+    khmerName: 
+    englishName: 
+  - symbol: 1
+    sprite: {fileID: 8819314178067613874, guid: 9d6bef42913234e31829fcd736d26515, type: 3}
+    khmerName: 
+    englishName: 
+  - symbol: 2
+    sprite: {fileID: 2107301687109094518, guid: a88f1db006e254bc0825621dd7e18e69, type: 3}
+    khmerName: 
+    englishName: 
+  - symbol: 3
+    sprite: {fileID: 7262073781019875815, guid: 04fcd2b32335742ffa6d8176448f93fa, type: 3}
+    khmerName: 
+    englishName: 
+  - symbol: 4
+    sprite: {fileID: -4431389217299606776, guid: ea676b0726fab4c1fa0bd44973ebb1e5, type: 3}
+    khmerName: 
+    englishName: 
+  - symbol: 5
+    sprite: {fileID: -5764630744686293860, guid: 65039cdcf749941c7867970cdd16b7fa, type: 3}
+    khmerName: 
+    englishName: 
+  tileFreeBackground: {fileID: -8727717182567113314, guid: a8e4df1c0b7d14519b08e1111611c068, type: 3}
+  tileBlockedBackground: {fileID: -1405224260876409482, guid: 599288b39c0eb48e9bff7ce36d2122d3, type: 3}
+  tileSelectedBackground: {fileID: 7994906525661236285, guid: 886e6cae013884632ac1bad1211be216, type: 3}

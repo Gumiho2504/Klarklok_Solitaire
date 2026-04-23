@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f6dca0493112d471180f07d76232013e, type: 3}
+  m_Name: Level_001
+  m_EditorClassIdentifier: Assembly-CSharp::KhlaKhlok.Data.LevelDataSO
+  levelNumber: 1
+  levelName: First Steps
+  difficulty: 0
+  tilePositions:
+  - x: 0
+    y: 0
+    z: 0
+  - x: 1
+    y: 0
+    z: 0
+  - x: 0
+    y: 1
+    z: 0
+  - x: 1
+    y: 1
+    z: 0
+  moveLimit: 0
+  timeLimit: 0
+  coinsOnComplete: 30
+  bonusCoinsPerExtraMove: 5
