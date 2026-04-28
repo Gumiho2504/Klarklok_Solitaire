@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using UnityEngine;
 using UnityEditor;
 using System.Collections.Generic;
@@ -7,47 +8,30 @@ using KhlaKhlok.Levels;
 
 namespace KhlaKhlok.Editor
 {
-    /// <summary>
-    /// Batch generates all 100 levels as LevelDataSO assets.
-    /// Unity menu → KhlaKhlok → Generate All 100 Levels
-    ///
-    /// LEVEL PLAN (matches your GDD):
-    ///   Level  1–10  : Easy    (flat / staircase / pyramid)
-    ///   Level 11–30  : Easy    (cross, turtle, diamond)
-    ///   Level 31–60  : Medium  (boat, flower, dragon variations)
-    ///   Level 61–90  : Hard    (temple + layered versions)
-    ///   Level 91–100 : Expert  (combined layouts, max stacks)
-    /// </summary>
     public static class BatchLevelGenerator
     {
-        private const string SAVE_PATH = "Assets/KhlaKhlok/Levels";
+        private const string PATH = "Assets/KhlaKhlok/Levels";
 
         [MenuItem("KhlaKhlok/Generate All 100 Levels")]
         public static void GenerateAll()
         {
-            bool confirm = EditorUtility.DisplayDialog(
-                "Generate 100 levels?",
-                $"This will create 100 LevelDataSO files in:\n{SAVE_PATH}\n\nExisting files will be overwritten.",
-                "Generate", "Cancel");
+            if (!EditorUtility.DisplayDialog("Generate 100 Levels",
+                $"Create 100 LevelDataSO files in {PATH}?\nExisting files overwritten.", "Go", "Cancel")) return;
 
-            if (!confirm) return;
+            if (!Directory.Exists(PATH)) Directory.CreateDirectory(PATH);
 
-            if (!Directory.Exists(SAVE_PATH))
-                Directory.CreateDirectory(SAVE_PATH);
+            int done = 0;
 
-            int created = 0;
             try
             {
                 for (int i = 1; i <= 100; i++)
                 {
-                    EditorUtility.DisplayProgressBar(
-                        "Generating levels...",
-                        $"Level {i}/100",
-                        i / 100f);
+                    EditorUtility.DisplayProgressBar("Generating…", $"Level {i}/100", i / 100f);
 
-                    var levelData = BuildLevel(i);
-                    SaveAsset(levelData, i);
-                    created++;
+                    var asset = Build(i);
+                    Save(asset, i);
+
+                    done++;
                 }
             }
             finally
@@ -58,215 +42,210 @@ namespace KhlaKhlok.Editor
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
-            Debug.Log($"[BatchGenerator] Created {created} levels in {SAVE_PATH}");
-            EditorUtility.DisplayDialog("Done!",
-                $"{created} levels created in:\n{SAVE_PATH}", "OK");
+            EditorUtility.DisplayDialog("Done!", $"{done} levels created in {PATH}", "OK");
         }
 
-        // ── Build one level ────────────────────────────────────────────────
-        private static LevelDataSO BuildLevel(int n)
+        private static LevelDataSO Build(int n)
         {
-            var asset = ScriptableObject.CreateInstance<LevelDataSO>();
-            asset.levelNumber = n;
+            var a = ScriptableObject.CreateInstance<LevelDataSO>();
+            a.levelNumber = n;
 
-            // ── Tiers ──────────────────────────────────────────────────────
             if (n <= 5)
             {
-                // Tutorial: tiny flat grids
-                asset.levelName     = TutorialName(n);
-                asset.difficulty    = LevelDataSO.LevelDifficulty.Easy;
-                asset.coinsOnComplete = 30;
-                asset.tilePositions = FlatGridSized(n + 1, 2); // grows 2→6 cols
+                a.levelName = TutName(n);
+                a.difficulty = LevelDataSO.Difficulty.Easy;
+                a.coinsOnComplete = 30;
+                a.tilePositions = FlatSized(n + 1, 2);
             }
             else if (n <= 15)
             {
-                asset.levelName     = EasyName(n);
-                asset.difficulty    = LevelDataSO.LevelDifficulty.Easy;
-                asset.coinsOnComplete = 40;
-                asset.tilePositions = EasyLayout(n);
+                a.levelName = EasyName(n);
+                a.difficulty = LevelDataSO.Difficulty.Easy;
+                a.coinsOnComplete = 40;
+                a.tilePositions = EasyLayout(n);
             }
             else if (n <= 30)
             {
-                asset.levelName     = EasyName(n);
-                asset.difficulty    = LevelDataSO.LevelDifficulty.Easy;
-                asset.coinsOnComplete = 50;
-                asset.tilePositions = EasyMedLayout(n);
+                a.levelName = EasyName(n);
+                a.difficulty = LevelDataSO.Difficulty.Easy;
+                a.coinsOnComplete = 50;
+                a.tilePositions = EasyMedLayout(n);
             }
             else if (n <= 55)
             {
-                asset.levelName     = MediumName(n);
-                asset.difficulty    = LevelDataSO.LevelDifficulty.Medium;
-                asset.coinsOnComplete = 60;
-                asset.tilePositions = MediumLayout(n);
+                a.levelName = MedName(n);
+                a.difficulty = LevelDataSO.Difficulty.Medium;
+                a.coinsOnComplete = 60;
+                a.tilePositions = MedLayout(n);
             }
             else if (n <= 80)
             {
-                asset.levelName     = HardName(n);
-                asset.difficulty    = LevelDataSO.LevelDifficulty.Hard;
-                asset.coinsOnComplete = 80;
-                asset.tilePositions = HardLayout(n);
+                a.levelName = HardName(n);
+                a.difficulty = LevelDataSO.Difficulty.Hard;
+                a.coinsOnComplete = 80;
+                a.tilePositions = HardLayout(n);
             }
             else
             {
-                asset.levelName     = ExpertName(n);
-                asset.difficulty    = LevelDataSO.LevelDifficulty.Hard;
-                asset.coinsOnComplete = 100;
-                asset.tilePositions = ExpertLayout(n);
+                a.levelName = ExpertName(n);
+                a.difficulty = LevelDataSO.Difficulty.Hard;
+                a.coinsOnComplete = 100;
+                a.tilePositions = ExpertLayout(n);
             }
 
-            // Guarantee even tile count
-            EnsureEven(asset.tilePositions);
-            return asset;
+            // Ensure even number of tiles
+            if (a.tilePositions.Count % 2 != 0 && a.tilePositions.Count > 0)
+                a.tilePositions.RemoveAt(a.tilePositions.Count - 1);
+
+            return a;
         }
 
-        // ── Layout selectors ───────────────────────────────────────────────
-
-        private static List<TilePosition> EasyLayout(int n)
+        private static List<TilePosition> FlatSized(int cols, int rows)
         {
-            int pick = (n - 6) % 5;
-            return pick switch
-            {
-                0 => Layouts.Staircase(),
-                1 => Layouts.Cross(),
-                2 => Layouts.FlatGrid(),
-                3 => Layouts.Turtle(),
-                _ => ScaledPyramid(2),
-            };
-        }
+            var p = new List<TilePosition>();
 
-        private static List<TilePosition> EasyMedLayout(int n)
-        {
-            int pick = (n - 16) % 5;
-            return pick switch
-            {
-                0 => Layouts.Pyramid(),
-                1 => Layouts.Diamond(),
-                2 => Layouts.Turtle(),
-                3 => Layouts.Cross(),
-                _ => Layouts.Staircase(),
-            };
-        }
-
-        private static List<TilePosition> MediumLayout(int n)
-        {
-            int pick = (n - 31) % 6;
-            return pick switch
-            {
-                0 => Layouts.Boat(),
-                1 => Layouts.Flower(),
-                2 => Layouts.Diamond(),
-                3 => Layouts.Pyramid(),
-                4 => Layouts.Dragon(),
-                _ => MixedLayout(n, 3),
-            };
-        }
-
-        private static List<TilePosition> HardLayout(int n)
-        {
-            int pick = (n - 56) % 5;
-            return pick switch
-            {
-                0 => Layouts.Temple(),
-                1 => Layouts.Dragon(),
-                2 => Layouts.Flower(),
-                3 => MixedLayout(n, 4),
-                _ => ScaledPyramid(4),
-            };
-        }
-
-        private static List<TilePosition> ExpertLayout(int n)
-        {
-            int pick = (n - 81) % 4;
-            return pick switch
-            {
-                0 => Layouts.Temple(),
-                1 => MixedLayout(n, 5),
-                2 => Layouts.Dragon(),
-                _ => ScaledPyramid(5),
-            };
-        }
-
-        // ── Layout builders ────────────────────────────────────────────────
-
-        /// <summary>Simple flat grid, cols × 2 rows, single layer.</summary>
-        private static List<TilePosition> FlatGridSized(int cols, int rows)
-        {
-            var list = new List<TilePosition>();
             for (int y = 0; y < rows; y++)
                 for (int x = 0; x < cols; x++)
-                    list.Add(new TilePosition(x, y, 0));
-            return list;
+                    p.Add(new TilePosition(x, y, 0));
+
+            return p;
         }
 
-        /// <summary>Pyramid with configurable max Z layers.</summary>
         private static List<TilePosition> ScaledPyramid(int maxZ)
         {
-            var list = new List<TilePosition>();
-            int baseW = 8;
+            var p = new List<TilePosition>();
+
             for (int z = 0; z < maxZ; z++)
             {
-                int w = Mathf.Max(2, baseW - z * 2);
-                int startX = z;
+                int w = Mathf.Max(2, 8 - z * 2);
+                int sx = z;
+
                 for (int y = 0; y < 2; y++)
-                    for (int x = startX; x < startX + w; x++)
-                        list.Add(new TilePosition(x, y, z));
+                    for (int x = sx; x < sx + w; x++)
+                        p.Add(new TilePosition(x, y, z));
             }
-            return list;
+
+            return p;
         }
 
-        /// <summary>
-        /// Mixed layout: combine two shapes side by side,
-        /// stacking extra layers based on complexity.
-        /// </summary>
+        // ✅ FIXED HERE
         private static List<TilePosition> MixedLayout(int seed, int complexity)
         {
-            var result = new List<TilePosition>();
-            var options = new List<TilePosition>[]
+            // Force correct type
+            List<TilePosition>[] opts = new List<TilePosition>[]
             {
-                Layouts.Pyramid(),
-                Layouts.Cross(),
-                Layouts.Diamond(),
-                Layouts.Turtle(),
-                Layouts.Staircase(),
+                new List<TilePosition>(Layouts.Pyramid()),
+                new List<TilePosition>(Layouts.Cross()),
+                new List<TilePosition>(Layouts.Diamond()),
+                new List<TilePosition>(Layouts.Turtle()),
+                new List<TilePosition>(Layouts.Staircase())
             };
 
-            int pick1 = seed % options.Length;
-            int pick2 = (seed + 2) % options.Length;
-            int offsetX = 10;
+            var r = new List<TilePosition>();
 
-            // First shape
-            foreach (var p in options[pick1])
-                result.Add(p);
+            // First layout
+            var layoutA = opts[seed % opts.Length];
+            foreach (var p in layoutA)
+                r.Add(p);
 
-            // Second shape — shifted right
-            foreach (var p in options[pick2])
-                result.Add(new TilePosition(p.x + offsetX, p.y, p.z));
+            // Second layout (offset)
+            int ox = 10;
+            var layoutB = opts[(seed + 2) % opts.Length];
+            foreach (var p in layoutB)
+                r.Add(new TilePosition(p.x + ox, p.y, p.z));
 
-            // Add extra top layer for hard/expert
+            // Extra complexity layer
             if (complexity >= 4)
             {
                 for (int x = 3; x <= 5; x++)
                     for (int y = 0; y < 2; y++)
-                        result.Add(new TilePosition(x, y, complexity - 1));
+                        r.Add(new TilePosition(x, y, complexity - 1));
             }
 
-            return result;
+            return r;
         }
 
-        // ── Utility ────────────────────────────────────────────────────────
-
-        /// <summary>If tile count is odd, remove the last tile to make it even.</summary>
-        private static void EnsureEven(List<TilePosition> list)
+        private static List<TilePosition> EasyLayout(int n)
         {
-            if (list.Count % 2 != 0 && list.Count > 0)
-                list.RemoveAt(list.Count - 1);
+            switch ((n - 6) % 5)
+            {
+                case 0: return Layouts.Staircase();
+                case 1: return Layouts.Cross();
+                case 2: return Layouts.FlatGrid();
+                case 3: return Layouts.Turtle();
+                default: return ScaledPyramid(2);
+            }
         }
 
-        private static void SaveAsset(LevelDataSO asset, int n)
+        private static List<TilePosition> EasyMedLayout(int n)
         {
-            string path = Path.Combine(SAVE_PATH, $"Level_{n:D3}.asset");
-            // Overwrite if exists
+            switch ((n - 16) % 5)
+            {
+                case 0: return Layouts.Pyramid();
+                case 1: return Layouts.Diamond();
+                case 2: return Layouts.Turtle();
+                case 3: return Layouts.Cross();
+                default: return Layouts.Staircase();
+            }
+        }
+
+        private static List<TilePosition> MedLayout(int n)
+        {
+            switch ((n - 31) % 6)
+            {
+                case 0: return Layouts.Boat();
+                case 1: return Layouts.Flower();
+                case 2: return Layouts.Diamond();
+                case 3: return Layouts.Pyramid();
+                case 4: return Layouts.Dragon();
+                default: return MixedLayout(n, 3);
+            }
+        }
+
+        private static List<TilePosition> HardLayout(int n)
+        {
+            switch ((n - 56) % 5)
+            {
+                case 0: return Layouts.Temple();
+                case 1: return Layouts.Dragon();
+                case 2: return Layouts.Flower();
+                case 3: return MixedLayout(n, 4);
+                default: return ScaledPyramid(4);
+            }
+        }
+
+        private static List<TilePosition> ExpertLayout(int n)
+        {
+            switch ((n - 81) % 4)
+            {
+                case 0: return Layouts.Temple();
+                case 1: return MixedLayout(n, 5);
+                case 2: return Layouts.Dragon();
+                default: return ScaledPyramid(5);
+            }
+        }
+
+        private static string TutName(int n) =>
+            new[] { "First Steps", "Getting Started", "Learn Rules", "Practice", "Warm Up" }[(n - 1) % 5];
+
+        private static string EasyName(int n) =>
+            new[] { "Morning River", "Golden Field", "Bamboo Forest", "Lotus Pond", "Rice Paddies", "Mekong Dawn", "Temple Path", "Simple Garden", "Village Square", "Riverside" }[(n - 6) % 10];
+
+        private static string MedName(int n) =>
+            new[] { "Angkor Trail", "Bayon Faces", "Ta Prohm Roots", "Neak Pean Lake", "Phnom Bakheng", "Baphuon Steps", "Preah Khan", "Banteay Srei", "Koh Ker Tower", "Roluos Group" }[(n - 31) % 10];
+
+        private static string HardName(int n) =>
+            new[] { "Five Towers", "Serpent Bridge", "Causeway of Gods", "Gallery of Bas-reliefs", "Churning the Ocean", "Battle of Kurukshetra", "Heaven and Hell", "Vishnu Reclining", "Apsara Dance", "Devata Shrine" }[(n - 56) % 10];
+
+        private static string ExpertName(int n) =>
+            new[] { "Angkor Wat", "The Grand Temple", "Realm of Gods", "Eternal Khmer", "The Final Challenge", "Naga Guardian", "Garuda Wings", "Summit of Meru", "Heart of Angkor", "Legend of Khla Khlok" }[(n - 81) % 10];
+
+        private static void Save(LevelDataSO asset, int n)
+        {
+            string path = Path.Combine(PATH, $"Level_{n:D3}.asset");
+
             var existing = AssetDatabase.LoadAssetAtPath<LevelDataSO>(path);
+
             if (existing != null)
             {
                 EditorUtility.CopySerialized(asset, existing);
@@ -277,34 +256,6 @@ namespace KhlaKhlok.Editor
                 AssetDatabase.CreateAsset(asset, path);
             }
         }
-
-        // ── Name generators ────────────────────────────────────────────────
-        private static string TutorialName(int n) =>
-            new[] { "First Steps", "Getting Started", "Learn the Rules",
-                    "Practice", "Warm Up" }[(n - 1) % 5];
-
-        private static string EasyName(int n) =>
-            new[] { "Morning River", "Golden Field", "Bamboo Forest",
-                    "Lotus Pond", "Rice Paddies", "Mekong Dawn",
-                    "Temple Path", "Simple Garden", "Village Square",
-                    "Riverside" }[(n - 6) % 10];
-
-        private static string MediumName(int n) =>
-            new[] { "Angkor Trail", "Bayon Faces", "Ta Prohm Roots",
-                    "Neak Pean Lake", "Phnom Bakheng", "Baphuon Steps",
-                    "Preah Khan Halls", "Banteay Srei", "Koh Ker Tower",
-                    "Roluos Group" }[(n - 31) % 10];
-
-        private static string HardName(int n) =>
-            new[] { "Five Towers", "Serpent Bridge", "Causeway of Gods",
-                    "Gallery of Bas-reliefs", "Churning the Ocean",
-                    "Battle of Kurukshetra", "Heaven and Hell",
-                    "Vishnu Reclining", "Apsara Dance", "Devata Shrine" }[(n - 56) % 10];
-
-        private static string ExpertName(int n) =>
-            new[] { "Angkor Wat", "The Grand Temple", "Realm of the Gods",
-                    "Eternal Khmer", "The Final Challenge",
-                    "Naga Guardian", "Garuda's Wings", "Summit of Meru",
-                    "Heart of Angkor", "Legend of Khla Khlok" }[(n - 81) % 10];
     }
 }
+#endif

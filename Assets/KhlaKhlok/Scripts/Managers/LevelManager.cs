@@ -1,70 +1,73 @@
 using System.Collections.Generic;
 using UnityEngine;
+using KhlaKhlok.Data;
 
 namespace KhlaKhlok.Managers
 {
     /// <summary>
-    /// Tracks level progression and unlock state.
-    /// Levels unlock sequentially: complete level N → unlock level N+1.
+    /// Tracks progression and provides Quick Play with the current level.
     /// </summary>
     public class LevelManager : MonoBehaviour
     {
         public static LevelManager Instance { get; private set; }
 
-        private const string PREFS_UNLOCKED = "KhlaKhlok_MaxUnlocked";
+        private const string KEY_UNLOCKED = "KhlaKhlok_MaxUnlocked";
+        private const string KEY_CURRENT = "KhlaKhlok_CurrentLevel";
 
-        [Header("Level Catalogue")]
-        [SerializeField] private List<Data.LevelDataSO> allLevels;
+        [Header("Levels")]
+        [SerializeField] private List<LevelDataSO> allLevels;
 
-        public int CurrentLevelIndex { get; private set; } = 0;
-        public int MaxUnlockedIndex  { get; private set; } = 0;
-        public int TotalLevels       => allLevels.Count;
+        public int CurrentLevelIndex { get; private set; }
+        public int MaxUnlockedIndex { get; private set; }
+        public int TotalLevels => allLevels?.Count ?? 0;
 
         private void Awake()
         {
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
             DontDestroyOnLoad(gameObject);
-            MaxUnlockedIndex = PlayerPrefs.GetInt(PREFS_UNLOCKED, 0);
+            MaxUnlockedIndex = PlayerPrefs.GetInt(KEY_UNLOCKED, 0);
+            CurrentLevelIndex = PlayerPrefs.GetInt(KEY_CURRENT, 0);
         }
 
-        // ── Public API ─────────────────────────────────────────────────────
-        public Data.LevelDataSO GetLevel(int index)
+        public LevelDataSO GetLevel(int index)
         {
-            if (index < 0 || index >= allLevels.Count)
-            {
-                Debug.LogError($"LevelManager: index {index} out of range");
-                return null;
-            }
+            if (allLevels == null || index < 0 || index >= allLevels.Count) return null;
             return allLevels[index];
         }
 
-        public Data.LevelDataSO GetCurrentLevel() => GetLevel(CurrentLevelIndex);
+        public LevelDataSO GetCurrentLevel() => GetLevel(CurrentLevelIndex);
 
         public bool IsUnlocked(int index) => index <= MaxUnlockedIndex;
+        public bool HasNext => CurrentLevelIndex + 1 < TotalLevels;
 
-        /// <summary>Call when the player completes the current level.</summary>
+        public void SetCurrentLevel(int index)
+        {
+            if (index < 0 || (allLevels != null && index >= allLevels.Count)) return;
+            CurrentLevelIndex = index;
+            PlayerPrefs.SetInt(KEY_CURRENT, CurrentLevelIndex);
+            PlayerPrefs.Save();
+        }
+
         public void CompleteCurrentLevel()
         {
             if (CurrentLevelIndex >= MaxUnlockedIndex)
             {
                 MaxUnlockedIndex = CurrentLevelIndex + 1;
-                PlayerPrefs.SetInt(PREFS_UNLOCKED, MaxUnlockedIndex);
+                PlayerPrefs.SetInt(KEY_UNLOCKED, MaxUnlockedIndex);
                 PlayerPrefs.Save();
             }
         }
 
-        public void SetCurrentLevel(int index)
+        public void GoToNext()
         {
-            if (index < 0 || index >= allLevels.Count) return;
-            CurrentLevelIndex = index;
+            if (HasNext) SetCurrentLevel(CurrentLevelIndex + 1);
         }
 
-        public bool HasNextLevel() => CurrentLevelIndex + 1 < allLevels.Count;
-
-        public void GoToNextLevel()
+        // Called by Quick Play button — just loads immediately
+        public void StartQuickPlay()
         {
-            if (HasNextLevel()) CurrentLevelIndex++;
+            GameManager.Instance?.LoadGameScene(GameMode.QuickPlay);
         }
     }
 }

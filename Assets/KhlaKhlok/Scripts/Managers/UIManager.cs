@@ -3,68 +3,95 @@ using UnityEngine.UI;
 using TMPro;
 using System.Collections;
 using KhlaKhlok.Data;
+using KhlaKhlok.Core;
 
 namespace KhlaKhlok.Managers
 {
     /// <summary>
-    /// Controls all UI: top bar, bottom bar, win/lose panels, messages.
-    /// Attach to a persistent UIManager GameObject in the Game scene.
+    /// Controls all UI panels across all three modes.
     /// </summary>
     public class UIManager : MonoBehaviour
     {
         public static UIManager Instance { get; private set; }
 
-        // ── Top bar ────────────────────────────────────────────────────────
+        // ── Top bar ────────────────────────────────────────────────────
         [Header("Top Bar")]
-        [SerializeField] private TextMeshProUGUI coinText;
-        [SerializeField] private TextMeshProUGUI levelText;
-        [SerializeField] private TextMeshProUGUI tilesRemainingText;
+        [SerializeField] private Text coinText;
+        [SerializeField] private Text levelText;
+        [SerializeField] private Text tileCountText;
+        [SerializeField] private Text modeBadgeText;
+        [SerializeField] private Image modeBadgeBg;
+        [SerializeField] private Color normalModeColor = new Color(0.11f, 0.23f, 0.11f);
+        [SerializeField] private Color quickPlayColor = new Color(0.24f, 0.17f, 0f);
+        [SerializeField] private Color classicModeColor = new Color(0.10f, 0.04f, 0.22f);
 
-        // ── Bottom bar ─────────────────────────────────────────────────────
+        // ── Bottom bar ─────────────────────────────────────────────────
         [Header("Bottom Bar")]
         [SerializeField] private Button hintButton;
         [SerializeField] private Button shuffleButton;
         [SerializeField] private Button undoButton;
-        [SerializeField] private TextMeshProUGUI undoCountText;
+        [SerializeField] private Text undoCountText;
 
-        // ── Message bar ────────────────────────────────────────────────────
+        // ── Message ────────────────────────────────────────────────────
         [Header("Message")]
-        [SerializeField] private TextMeshProUGUI messageText;
-        [SerializeField] private float           messageDuration = 2f;
+        [SerializeField] private Text messageText;
+        [SerializeField] private float messageDuration = 2.5f;
 
-        // ── Combo display ──────────────────────────────────────────────────
+        // ── Combo ──────────────────────────────────────────────────────
         [Header("Combo")]
-        [SerializeField] private GameObject       comboPanel;
-        [SerializeField] private TextMeshProUGUI  comboText;
-        [SerializeField] private Animator         comboAnimator;
+        [SerializeField] private GameObject comboPanel;
+        [SerializeField] private Text comboText;
 
-        // ── Win screen ─────────────────────────────────────────────────────
-        [Header("Win Screen")]
-        [SerializeField] private GameObject      winPanel;
-        [SerializeField] private TextMeshProUGUI winTitle;        // "អ្នកឈ្នះ!"
-        [SerializeField] private TextMeshProUGUI winCoinsText;
-        [SerializeField] private Button          winNextButton;
-        [SerializeField] private Button          winRetryButton;
+        // ── Win panel ──────────────────────────────────────────────────
+        [Header("Win Panel")]
+        [SerializeField] private GameObject winPanel;
+        [SerializeField] private Text winTitleText;
+        [SerializeField] private Text winCoinsText;
+        [SerializeField] private Button winNextButton;
+        [SerializeField] private Button winRetryButton;
 
-        // ── Lose screen ────────────────────────────────────────────────────
-        [Header("Lose Screen")]
-        [SerializeField] private GameObject      losePanel;
-        [SerializeField] private TextMeshProUGUI loseTitle;       // "ចាញ់ហើយ"
-        [SerializeField] private Button          loseRetryButton;
-        [SerializeField] private Button          loseContinueButton; // spend coins to continue
-
-        [Header("Continue Cost")]
+        // ── Lose panel ─────────────────────────────────────────────────
+        [Header("Lose Panel")]
+        [SerializeField] private GameObject losePanel;
+        [SerializeField] private Text loseTitleText;
+        [SerializeField] private Button loseRetryButton;
+        [SerializeField] private Button loseContinueButton;
         [SerializeField] private int continueCost = 20;
 
-        // ── Daily reward ───────────────────────────────────────────────────
+        // ── Classic win panel ──────────────────────────────────────────
+        [Header("Classic Win Panel")]
+        [SerializeField] private GameObject classicWinPanel;
+        [SerializeField] private Text classicSeedText;
+        [SerializeField] private Button classicReplayButton;   // replay same seed
+        [SerializeField] private Button classicNewButton;      // new random layout
+        [SerializeField] private Button classicMenuButton;
+
+        // ── Classic preview panel (before playing) ─────────────────────
+        [Header("Classic Preview Panel")]
+        [SerializeField] private GameObject classicPreviewPanel;
+        [SerializeField] private Text previewLayoutName;
+        [SerializeField] private Text previewTileCount;
+        [SerializeField] private Text previewSeedText;
+        [SerializeField] private Button previewRandomizeButton;
+        [SerializeField] private Button previewPlayButton;
+        [SerializeField] private Button previewBackButton;
+
+        // ── Classic Score Display ─────────────────────────────────────────
+        [Header("Classic Score Display")]
+        [SerializeField] private GameObject classicScorePanel;
+        [SerializeField] private Text classicBaseScoreText;
+        [SerializeField] private Text classicCurrentScoreText;
+
+        // ── Daily reward ───────────────────────────────────────────────
         [Header("Daily Reward")]
-        [SerializeField] private GameObject      dailyPanel;
-        [SerializeField] private TextMeshProUGUI dailyAmountText;
-        [SerializeField] private Button          dailyClaimButton;
+        [SerializeField] private GameObject dailyPanel;
+        [SerializeField] private Text dailyAmountText;
+        [SerializeField] private Button dailyClaimButton;
 
-        // ── Internals ──────────────────────────────────────────────────────
-        private Coroutine messageCoroutine;
+        private Coroutine msgCoroutine;
+        private Coroutine comboCoroutine;
 
+        // ── Lifecycle ──────────────────────────────────────────────────
         private void Awake()
         {
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
@@ -73,137 +100,246 @@ namespace KhlaKhlok.Managers
 
         private void Start()
         {
-            // Wire buttons
-            hintButton?.onClick.AddListener(Core.BoardManager.Instance.UseHint);
-            shuffleButton?.onClick.AddListener(Core.BoardManager.Instance.UseShuffle);
-            undoButton?.onClick.AddListener(Core.BoardManager.Instance.UseUndo);
+            // Bottom bar
+            hintButton?.onClick.AddListener(BoardManager.Instance.UseHint);
+            shuffleButton?.onClick.AddListener(BoardManager.Instance.UseShuffle);
+            undoButton?.onClick.AddListener(BoardManager.Instance.UseUndo);
 
+            // Win panel
             winNextButton?.onClick.AddListener(OnWinNext);
             winRetryButton?.onClick.AddListener(OnRetry);
+
+            // Lose panel
             loseRetryButton?.onClick.AddListener(OnRetry);
             loseContinueButton?.onClick.AddListener(OnContinue);
-            dailyClaimButton?.onClick.AddListener(OnDailyClaim);
 
-            // Subscribe to coin changes
-            CoinManager.Instance.OnCoinsChanged += UpdateCoinDisplay;
-            UpdateCoinDisplay(CoinManager.Instance.Coins);
+            // Classic win
+            classicReplayButton?.onClick.AddListener(OnClassicReplay);
+            classicNewButton?.onClick.AddListener(OnClassicNew);
+            classicMenuButton?.onClick.AddListener(() => GameManager.Instance?.LoadMainMenu());
 
-            // Daily reward check
-            if (CoinManager.Instance.TryClaimDailyReward())
-                ShowDailyReward();
+            // Classic preview
+            previewRandomizeButton?.onClick.AddListener(() => ClassicModeManager.Instance?.Randomise());
+            previewPlayButton?.onClick.AddListener(() => { HideClassicPreview(); ClassicModeManager.Instance?.PlayCurrent(); });
+            previewBackButton?.onClick.AddListener(HideClassicPreview);
+
+            // Daily
+            dailyClaimButton?.onClick.AddListener(() => dailyPanel?.SetActive(false));
+
+            // Subscribe
+            CoinManager.Instance.OnCoinsChanged += UpdateCoins;
+            UpdateCoins(CoinManager.Instance.Coins);
+
+            // Daily reward
+            if (CoinManager.Instance.TryClaimDaily())
+            {
+                dailyPanel?.SetActive(true);
+                dailyAmountText.text = $"+30 Coins";
+            }
         }
 
         private void OnDestroy()
         {
             if (CoinManager.Instance != null)
-                CoinManager.Instance.OnCoinsChanged -= UpdateCoinDisplay;
+                CoinManager.Instance.OnCoinsChanged -= UpdateCoins;
         }
 
-        // ── Called by BoardManager ─────────────────────────────────────────
-        public void OnLevelLoaded(LevelDataSO level)
-        {
-            winPanel?.SetActive(false);
-            losePanel?.SetActive(false);
+        // ── Called by BoardManager ─────────────────────────────────────
 
-            levelText?.SetText($"Level {level.levelNumber}");
+        public void OnLevelLoaded(LevelDataSO level, GameMode mode)
+        {
+            HideAllPanels();
+            levelText.text = $"Level {level.levelNumber}";
+            SetModeBadge(mode);
             ShowMessage("Select two matching tiles");
         }
 
-        public void OnMatch(int combo, int coinsEarned)
+        public void OnClassicLoaded(int seed)
         {
-            UpdateCoinDisplay(CoinManager.Instance.Coins);
-
-            if (combo >= 2)
+            HideAllPanels();
+            levelText.text = $"Seed #{seed}";
+            SetModeBadge(GameMode.Classic);
+            ShowMessage("🎲 Classic mode — random layout!");
+            
+            if (ClassicModeManager.Instance != null)
             {
-                comboPanel?.SetActive(true);
-                comboText?.SetText(combo >= 3
-                    ? $"Combo x{combo}!  +{coinsEarned}"
-                    : $"+{coinsEarned} coins");
-                comboAnimator?.SetTrigger("Show");
-                StartCoroutine(HideComboAfterDelay(1.5f));
+                int bestScore = ClassicModeManager.Instance.BestScore;
+                if (classicBaseScoreText != null)
+                    classicBaseScoreText.text = $"Best: {bestScore}";
+                if (classicCurrentScoreText != null)
+                    classicCurrentScoreText.text = "Score: 0";
+                if (classicScorePanel != null)
+                    classicScorePanel.SetActive(true);
             }
         }
-
-        public void OnUndoCountChanged(int current, int max)
+        
+        public void UpdateClassicScore(int currentScore)
         {
-            undoCountText?.SetText($"{max - current}");
+            if (classicCurrentScoreText != null)
+                classicCurrentScoreText.text = $"Score: {currentScore}";
+        }
+        
+        public void HideClassicScore()
+        {
+            if (classicScorePanel != null)
+                classicScorePanel.SetActive(false);
+        }
+
+        public void OnMatch(int combo, int coins)
+        {
+            UpdateCoins(CoinManager.Instance.Coins);
+            if (combo >= 2) ShowCombo(combo, coins);
+        }
+
+        public void OnUndoChanged(int current, int max)
+        {
+            undoCountText.text = $"{max - current}";
+        }
+
+        public void UpdateTileCount(int count)
+        {
+            tileCountText.text = $"Tiles: {count}";
         }
 
         public void ShowWinScreen(int bonusCoins)
         {
             winPanel?.SetActive(true);
-            winTitle?.SetText("You Win!");
-            winCoinsText?.SetText($"+{bonusCoins} coins");
-            LevelManager.Instance?.CompleteCurrentLevel();
+            winTitleText.text = "អ្នកឈ្នះ!";
+            winCoinsText.text = $"+{bonusCoins} កាក់";
+        }
+
+        public void ShowClassicWin()
+        {
+            classicWinPanel?.SetActive(true);
+            classicSeedText.text = $"Seed: #{ClassicModeManager.Instance?.CurrentSeed}";
         }
 
         public void ShowLoseScreen()
         {
             losePanel?.SetActive(true);
-            loseTitle?.SetText("You Lose");
+            loseTitleText.text = "lose!";
         }
 
         public void ShowMessage(string msg)
         {
-            if (messageCoroutine != null) StopCoroutine(messageCoroutine);
-            messageText?.SetText(msg);
-            messageCoroutine = StartCoroutine(ClearMessageAfter(messageDuration));
+            if (msgCoroutine != null) StopCoroutine(msgCoroutine);
+            messageText.text = msg;
+            msgCoroutine = StartCoroutine(ClearMessage(messageDuration));
         }
 
-        public void UpdateTileCount(int count)
+        // Classic preview update (called by ClassicModeManager after Randomise)
+        public void OnClassicPreviewUpdated(string layoutName, int tileCount, int seed)
         {
-            tilesRemainingText?.SetText($"Tiles: {count}");
+            previewLayoutName.text = layoutName;
+            previewTileCount.text = $"{tileCount} tiles";
+            previewSeedText.text = $"Seed #{seed}";
         }
 
-        // ── Button handlers ────────────────────────────────────────────────
+        // ── Classic preview panel (shown before entering Classic game) ─
+        public void ShowClassicPreview()
+        {
+            classicPreviewPanel?.SetActive(true);
+            ClassicModeManager.Instance?.Randomise();
+        }
+
+        public void HideClassicPreview()
+        {
+            classicPreviewPanel?.SetActive(false);
+        }
+
+        // ── Button handlers ────────────────────────────────────────────
         private void OnWinNext()
         {
             winPanel?.SetActive(false);
-            LevelManager.Instance?.GoToNextLevel();
-            var nextLevel = LevelManager.Instance?.GetCurrentLevel();
-            if (nextLevel != null)
-                Core.BoardManager.Instance.LoadLevel(nextLevel);
+            LevelManager.Instance?.GoToNext();
+            var next = LevelManager.Instance?.GetCurrentLevel();
+            if (next != null) BoardManager.Instance?.LoadLevel(next);
+            AdManager.Instance?.TryShowInterstitial();
         }
 
         private void OnRetry()
         {
             winPanel?.SetActive(false);
             losePanel?.SetActive(false);
-            Core.BoardManager.Instance.LoadLevel(
-                LevelManager.Instance.GetCurrentLevel());
+            var bm = BoardManager.Instance;
+            if (bm == null) return;
+            switch (GameManager.Instance.ActiveMode)
+            {
+                case GameMode.Normal:
+                case GameMode.QuickPlay:
+                    bm.LoadLevel(LevelManager.Instance.GetCurrentLevel()); break;
+                case GameMode.Classic:
+                    if (ClassicModeManager.Instance != null)
+                        bm.LoadClassic(ClassicModeManager.Instance.CurrentLayout,
+                                    ClassicModeManager.Instance.CurrentSeed);
+                    break;
+            }
         }
 
         private void OnContinue()
         {
             if (!CoinManager.Instance.TrySpend(continueCost)) return;
             losePanel?.SetActive(false);
-            Core.BoardManager.Instance.UseShuffle();
+            BoardManager.Instance?.UseShuffle();
         }
 
-        private void OnDailyClaim()
+        private void OnClassicReplay()
         {
-            dailyPanel?.SetActive(false);
+            classicWinPanel?.SetActive(false);
+            ClassicModeManager.Instance?.LoadSeed(ClassicModeManager.Instance.CurrentSeed);
         }
 
-        private void ShowDailyReward()
+        private void OnClassicNew()
         {
-            dailyPanel?.SetActive(true);
-            dailyAmountText?.SetText("+30 កាក់");
+            classicWinPanel?.SetActive(false);
+            ClassicModeManager.Instance?.Randomise();
+            ClassicModeManager.Instance?.PlayCurrent();
         }
 
-        // ── Helpers ────────────────────────────────────────────────────────
-        private void UpdateCoinDisplay(int coins)
+        // ── Helpers ────────────────────────────────────────────────────
+        private void SetModeBadge(GameMode mode)
         {
-            coinText?.SetText(coins.ToString());
+            if (modeBadgeBg != null)
+                modeBadgeBg.color = mode switch
+                {
+                    GameMode.QuickPlay => quickPlayColor,
+                    GameMode.Classic => classicModeColor,
+                    _ => normalModeColor
+                };
+            if (modeBadgeText != null)
+                modeBadgeText.text = mode switch
+                {
+                    GameMode.QuickPlay => "⚡ QUICK PLAY",
+                    GameMode.Classic => "🎲 CLASSIC",
+                    _ => "NORMAL"
+                };
         }
 
-        private IEnumerator ClearMessageAfter(float delay)
+        private void UpdateCoins(int coins) => coinText.text = coins.ToString();
+
+        private void HideAllPanels()
+        {
+            winPanel?.SetActive(false);
+            losePanel?.SetActive(false);
+            classicWinPanel?.SetActive(false);
+            comboPanel?.SetActive(false);
+        }
+
+        private void ShowCombo(int combo, int coins)
+        {
+            if (comboCoroutine != null) StopCoroutine(comboCoroutine);
+            comboPanel?.SetActive(true);
+            comboText.text = combo >= 3 ? $"Combo x{combo}! +{coins}" : $"+{coins} coins";
+            comboCoroutine = StartCoroutine(HideCombo(1.5f));
+        }
+
+        private IEnumerator ClearMessage(float delay)
         {
             yield return new WaitForSeconds(delay);
-            messageText?.SetText("");
+            messageText.text = "";
         }
 
-        private IEnumerator HideComboAfterDelay(float delay)
+        private IEnumerator HideCombo(float delay)
         {
             yield return new WaitForSeconds(delay);
             comboPanel?.SetActive(false);

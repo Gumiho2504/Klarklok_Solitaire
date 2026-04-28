@@ -20,30 +20,31 @@ namespace KhlaKhlok.Data
         Removed
     }
 
+    public enum GameMode
+    {
+        Normal,
+        QuickPlay,
+        Classic
+    }
+
     [System.Serializable]
     public class TilePosition
     {
-        public int x;
-        public int y;
-        public int z;
+        public int x, y, z;
 
         public TilePosition(int x, int y, int z)
         {
-            this.x = x;
-            this.y = y;
-            this.z = z;
+            this.x = x; this.y = y; this.z = z;
         }
 
         public override bool Equals(object obj)
         {
-            if (obj is TilePosition other)
-                return x == other.x && y == other.y && z == other.z;
+            if (obj is TilePosition o) return x == o.x && y == o.y && z == o.z;
             return false;
         }
-
-        public override int GetHashCode() => (x * 1000 + y * 100 + z).GetHashCode();
+        public override int GetHashCode() => (x * 10000 + y * 100 + z);
         public override string ToString() => $"({x},{y},{z})";
     }
 
-
+    
 }

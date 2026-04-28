@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Level_003
   m_EditorClassIdentifier: Assembly-CSharp::KhlaKhlok.Data.LevelDataSO
   levelNumber: 3
-  levelName: Learn the Rules
+  levelName: Learn Rules
   difficulty: 0
   tilePositions:
   - x: 0
@@ -43,4 +43,4 @@ MonoBehaviour:
   moveLimit: 0
   timeLimit: 0
   coinsOnComplete: 30
-  bonusCoinsPerExtraMove: 5
+  bonusCoinsPerExtraMove: 2

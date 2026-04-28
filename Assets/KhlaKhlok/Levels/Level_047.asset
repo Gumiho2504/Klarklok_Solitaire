@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Level_047
   m_EditorClassIdentifier: Assembly-CSharp::KhlaKhlok.Data.LevelDataSO
   levelNumber: 47
-  levelName: Preah Khan Halls
+  levelName: Preah Khan
   difficulty: 1
   tilePositions:
   - x: 0
@@ -151,4 +151,4 @@ MonoBehaviour:
   moveLimit: 0
   timeLimit: 0
   coinsOnComplete: 60
-  bonusCoinsPerExtraMove: 5
+  bonusCoinsPerExtraMove: 2

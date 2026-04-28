@@ -1,0 +1,84 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 398701952644d4da38b16c67a395c23c, type: 3}
+  m_Name: TileVisuals 1
+  m_EditorClassIdentifier: Assembly-CSharp:KhlaKhlok.Data:TileVisualsSO
+  symbolVisuals:
+  - symbol: 0
+    sprite: {fileID: -5695389083655651012, guid: 68a3a66aea48945babb2d53234e3779a, type: 3}
+    khmerName: 
+    englishName: 
+    accentColor: {r: 1, g: 1, b: 1, a: 1}
+  - symbol: 1
+    sprite: {fileID: 8219009632093851512, guid: 68a3a66aea48945babb2d53234e3779a, type: 3}
+    khmerName: 
+    englishName: 
+    accentColor: {r: 1, g: 1, b: 1, a: 1}
+  - symbol: 2
+    sprite: {fileID: -5699027866713482682, guid: 68a3a66aea48945babb2d53234e3779a, type: 3}
+    khmerName: 
+    englishName: 
+    accentColor: {r: 1, g: 1, b: 1, a: 1}
+  - symbol: 3
+    sprite: {fileID: -1937827930140057313, guid: 68a3a66aea48945babb2d53234e3779a, type: 3}
+    khmerName: 
+    englishName: 
+    accentColor: {r: 1, g: 1, b: 1, a: 1}
+  - symbol: 4
+    sprite: {fileID: 3108893948422224819, guid: 68a3a66aea48945babb2d53234e3779a, type: 3}
+    khmerName: 
+    englishName: 
+    accentColor: {r: 1, g: 1, b: 1, a: 1}
+  - symbol: 5
+    sprite: {fileID: 3658704709496486832, guid: 68a3a66aea48945babb2d53234e3779a, type: 3}
+    khmerName: 
+    englishName: 
+    accentColor: {r: 1, g: 1, b: 1, a: 1}
+  classicSymbolVisuals:
+  - symbol: 0
+    sprite: {fileID: 1560052756988632492, guid: 68a3a66aea48945babb2d53234e3779a, type: 3}
+    khmerName: 
+    englishName: 
+    accentColor: {r: 0, g: 0, b: 0, a: 0}
+  - symbol: 1
+    sprite: {fileID: 3752423200332575397, guid: 68a3a66aea48945babb2d53234e3779a, type: 3}
+    khmerName: 
+    englishName: 
+    accentColor: {r: 0, g: 0, b: 0, a: 0}
+  - symbol: 2
+    sprite: {fileID: -6740888060137553413, guid: 68a3a66aea48945babb2d53234e3779a, type: 3}
+    khmerName: 
+    englishName: 
+    accentColor: {r: 0, g: 0, b: 0, a: 0}
+  - symbol: 3
+    sprite: {fileID: 2908113839644794516, guid: 68a3a66aea48945babb2d53234e3779a, type: 3}
+    khmerName: 
+    englishName: 
+    accentColor: {r: 0, g: 0, b: 0, a: 0}
+  - symbol: 4
+    sprite: {fileID: -7202233741008328526, guid: 68a3a66aea48945babb2d53234e3779a, type: 3}
+    khmerName: 
+    englishName: 
+    accentColor: {r: 0, g: 0, b: 0, a: 0}
+  - symbol: 5
+    sprite: {fileID: -3430405884558609301, guid: 68a3a66aea48945babb2d53234e3779a, type: 3}
+    khmerName: 
+    englishName: 
+    accentColor: {r: 0, g: 0, b: 0, a: 0}
+  tileFreeBackground: {fileID: -8727717182567113314, guid: a8e4df1c0b7d14519b08e1111611c068, type: 3}
+  tileBlockedBackground: {fileID: -1405224260876409482, guid: 599288b39c0eb48e9bff7ce36d2122d3, type: 3}
+  tileSelectedBackground: {fileID: 7994906525661236285, guid: 886e6cae013884632ac1bad1211be216, type: 3}
+  tileHintBackground: {fileID: 3102822923673780263, guid: bf4da1dd619dd45468915ac92d115734, type: 3}
+  classicFreeBackground: {fileID: 4324731309486620692, guid: d79f77519da53411d9a80b6c913f9903, type: 3}
+  classicBlockedBackground: {fileID: 8442958798223702871, guid: 5885087310f4e411996a1b1f8463f9c0, type: 3}
+  classicSelectedBackground: {fileID: -2272379613145786523, guid: 9f14ea9ceaf4e4c5cbbbfe18147e1f02, type: 3}
+  classicHintBackground: {fileID: 3102822923673780263, guid: bf4da1dd619dd45468915ac92d115734, type: 3}

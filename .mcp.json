@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "UnityMCP": {
+      "command": "/Users/macbook/Documents/2026/Klarklok_Solitaire/Assets/StreamingAssets/realvirtual-MCP/python/python.exe",
+      "args": [
+        "/Users/macbook/Documents/2026/Klarklok_Solitaire/Assets/StreamingAssets/realvirtual-MCP/unity_mcp_server.py"
+      ]
+    }
+  }
+}

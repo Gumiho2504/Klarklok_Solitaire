@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Level_083
   m_EditorClassIdentifier: Assembly-CSharp::KhlaKhlok.Data.LevelDataSO
   levelNumber: 83
-  levelName: Realm of the Gods
+  levelName: Realm of Gods
   difficulty: 2
   tilePositions:
   - x: 0
@@ -151,4 +151,4 @@ MonoBehaviour:
   moveLimit: 0
   timeLimit: 0
   coinsOnComplete: 100
-  bonusCoinsPerExtraMove: 5
+  bonusCoinsPerExtraMove: 2

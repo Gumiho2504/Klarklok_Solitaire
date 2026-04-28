@@ -3,61 +3,72 @@ using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using System.Collections;
 using KhlaKhlok.Data;
+using KhlaKhlok.Managers;
 
 namespace KhlaKhlok.Core
 {
-    /// <summary>
-    /// Attached to each tile GameObject in the scene.
-    /// Handles visual state, animations, and click input.
-    /// </summary>
-    [RequireComponent(typeof(Button))]
+    [RequireComponent(typeof(Button), typeof(CanvasGroup))]
     public class Tile : MonoBehaviour, IPointerClickHandler
     {
-        // ── Inspector ──────────────────────────────────────────────────────
+        // ── Inspector ──────────────────────────────────────────────────
         [Header("References")]
         [SerializeField] private Image backgroundImage;
         [SerializeField] private Image symbolImage;
         [SerializeField] private GameObject selectedHighlight;
         [SerializeField] private GameObject blockedOverlay;
+        [SerializeField] private GameObject hintGlow;
 
         [Header("Animation")]
+        [SerializeField] private float selectBounceDuration = 0.10f;
         [SerializeField] private float matchScaleDuration = 0.15f;
         [SerializeField] private float matchFadeDuration = 0.20f;
-        [SerializeField] private float selectBounceDuration = 0.10f;
+        [SerializeField] private float hintPulsePeriod = 0.50f;
+
+        [Header("Audio")]
         [SerializeField] private AudioClip clickSfx;
         [SerializeField] private AudioClip matchSfx;
 
-        // ── Runtime data ───────────────────────────────────────────────────
+        // ── Properties ─────────────────────────────────────────────────
         public TilePosition GridPosition { get; private set; }
         public TileSymbol Symbol { get; private set; }
         public TileState State { get; private set; } = TileState.Blocked;
+        public bool IsClassic { get; private set; }
 
+        // ── Private ────────────────────────────────────────────────────
         private TileVisualsSO visuals;
         private Button button;
         private CanvasGroup canvasGroup;
         private AudioSource audioSource;
 
-        // ── Initialise ─────────────────────────────────────────────────────
-        public void Init(TilePosition pos, TileSymbol symbol, TileVisualsSO visuals)
+        // ── Init ───────────────────────────────────────────────────────
+        public void Init(TilePosition pos, TileSymbol symbol,
+                         TileVisualsSO vis, bool classicMode = false)
         {
             GridPosition = pos;
             Symbol = symbol;
-            this.visuals = visuals;
+            visuals = vis;
+            IsClassic = classicMode;
 
             button = GetComponent<Button>();
             canvasGroup = GetComponent<CanvasGroup>();
-            if (canvasGroup == null)
-                canvasGroup = gameObject.AddComponent<CanvasGroup>();
             audioSource = GetComponent<AudioSource>();
 
-            var sv = visuals.GetVisual(symbol);
+            var sv = vis.GetVisual(symbol, IsClassic);
             if (sv != null && symbolImage != null)
                 symbolImage.sprite = sv.sprite;
 
             SetState(TileState.Blocked);
         }
 
-        // ── State machine ──────────────────────────────────────────────────
+        public void SetSymbol(TileSymbol newSymbol)
+        {
+            Symbol = newSymbol;
+            var sv = visuals?.GetVisual(newSymbol, IsClassic);
+            if (sv != null && symbolImage != null)
+                symbolImage.sprite = sv.sprite;
+        }
+
+        // ── State ──────────────────────────────────────────────────────
         public void SetState(TileState newState)
         {
             State = newState;
@@ -69,89 +80,59 @@ namespace KhlaKhlok.Core
                 blockedOverlay.SetActive(newState == TileState.Blocked);
 
             if (backgroundImage != null && visuals != null)
-            {
-                backgroundImage.sprite = newState switch
-                {
-                    TileState.Selected => visuals.tileSelectedBackground,
-                    TileState.Blocked => visuals.tileBlockedBackground,
-                    _ => visuals.tileFreeBackground
-                };
-            }
+                backgroundImage.sprite = visuals.GetBackground(newState, IsClassic);
 
             if (button != null)
-                button.interactable = (newState == TileState.Free || newState == TileState.Selected);
+                button.interactable = newState == TileState.Free ||
+                                      newState == TileState.Selected;
         }
 
-        // ── Input ──────────────────────────────────────────────────────────
-        public void OnPointerClick(PointerEventData eventData)
+        // ── Input ──────────────────────────────────────────────────────
+        public void OnPointerClick(PointerEventData _)
         {
-            if (State == TileState.Free || State == TileState.Selected)
-            {
-                PlaySfx(clickSfx);
-                BoardManager.Instance.OnTileClicked(this);
-            }
+            if (State != TileState.Free && State != TileState.Selected) return;
+            PlaySfx(clickSfx);
+            BoardManager.Instance?.OnTileClicked(this);
         }
 
-        // ── Animations ─────────────────────────────────────────────────────
+        // ── Animations ─────────────────────────────────────────────────
         public void PlaySelectAnimation()
         {
             StopAllCoroutines();
-            StartCoroutine(BounceScale(1.08f, selectBounceDuration));
+            StartCoroutine(Bounce(1.08f, selectBounceDuration));
         }
 
         public void PlayMatchAnimation(System.Action onComplete)
         {
             StopAllCoroutines();
             PlaySfx(matchSfx);
-            StartCoroutine(MatchSequence(onComplete));
+            StartCoroutine(MatchAnim(onComplete));
         }
 
         public void PlayHintAnimation()
         {
             StopAllCoroutines();
-            StartCoroutine(PulseGlow());
+            if (hintGlow != null) hintGlow.SetActive(true);
+            StartCoroutine(HintPulse());
         }
 
         public void StopHintAnimation()
         {
             StopAllCoroutines();
+            if (hintGlow != null) hintGlow.SetActive(false);
             transform.localScale = Vector3.one;
         }
 
-        private IEnumerator BounceScale(float target, float duration)
+        private IEnumerator Bounce(float peak, float dur)
         {
-            float t = 0;
-            Vector3 start = Vector3.one;
-            Vector3 peak = Vector3.one * target;
-            while (t < duration)
-            {
-                transform.localScale = Vector3.Lerp(start, peak, t / duration);
-                t += Time.deltaTime;
-                yield return null;
-            }
-            t = 0;
-            while (t < duration)
-            {
-                transform.localScale = Vector3.Lerp(peak, start, t / duration);
-                t += Time.deltaTime;
-                yield return null;
-            }
-            transform.localScale = Vector3.one;
+            yield return ScaleTo(peak, dur);
+            yield return ScaleTo(1f, dur);
         }
 
-        private IEnumerator MatchSequence(System.Action onComplete)
+        private IEnumerator MatchAnim(System.Action onComplete)
         {
-            // Scale up
+            yield return ScaleTo(1.2f, matchScaleDuration);
             float t = 0;
-            while (t < matchScaleDuration)
-            {
-                float s = Mathf.Lerp(1f, 1.2f, t / matchScaleDuration);
-                transform.localScale = Vector3.one * s;
-                t += Time.deltaTime;
-                yield return null;
-            }
-            // Fade out
-            t = 0;
             while (t < matchFadeDuration)
             {
                 canvasGroup.alpha = Mathf.Lerp(1f, 0f, t / matchFadeDuration);
@@ -163,27 +144,27 @@ namespace KhlaKhlok.Core
             gameObject.SetActive(false);
         }
 
-        private IEnumerator PulseGlow()
+        private IEnumerator HintPulse()
         {
             while (true)
             {
-                float t = 0;
-                while (t < 0.5f)
-                {
-                    float s = Mathf.Lerp(1f, 1.06f, t / 0.5f);
-                    transform.localScale = Vector3.one * s;
-                    t += Time.deltaTime;
-                    yield return null;
-                }
-                t = 0;
-                while (t < 0.5f)
-                {
-                    float s = Mathf.Lerp(1.06f, 1f, t / 0.5f);
-                    transform.localScale = Vector3.one * s;
-                    t += Time.deltaTime;
-                    yield return null;
-                }
+                yield return ScaleTo(1.06f, hintPulsePeriod);
+                yield return ScaleTo(1.00f, hintPulsePeriod);
             }
+        }
+
+        private IEnumerator ScaleTo(float target, float dur)
+        {
+            Vector3 start = transform.localScale;
+            Vector3 end = Vector3.one * target;
+            float t = 0;
+            while (t < dur)
+            {
+                transform.localScale = Vector3.Lerp(start, end, t / dur);
+                t += Time.deltaTime;
+                yield return null;
+            }
+            transform.localScale = end;
         }
 
         private void PlaySfx(AudioClip clip)
@@ -192,7 +173,4 @@ namespace KhlaKhlok.Core
                 audioSource.PlayOneShot(clip);
         }
     }
-
-
 }
-

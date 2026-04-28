@@ -17,26 +17,68 @@ MonoBehaviour:
     sprite: {fileID: -796768402162109922, guid: 391414f371cef4795a259f2606a03fd5, type: 3}
     khmerName: 
     englishName: 
+    accentColor: {r: 1, g: 1, b: 1, a: 1}
   - symbol: 1
     sprite: {fileID: 8819314178067613874, guid: 9d6bef42913234e31829fcd736d26515, type: 3}
     khmerName: 
     englishName: 
+    accentColor: {r: 1, g: 1, b: 1, a: 1}
   - symbol: 2
     sprite: {fileID: 2107301687109094518, guid: a88f1db006e254bc0825621dd7e18e69, type: 3}
     khmerName: 
     englishName: 
+    accentColor: {r: 1, g: 1, b: 1, a: 1}
   - symbol: 3
     sprite: {fileID: 7262073781019875815, guid: 04fcd2b32335742ffa6d8176448f93fa, type: 3}
     khmerName: 
     englishName: 
+    accentColor: {r: 1, g: 1, b: 1, a: 1}
   - symbol: 4
     sprite: {fileID: -4431389217299606776, guid: ea676b0726fab4c1fa0bd44973ebb1e5, type: 3}
     khmerName: 
     englishName: 
+    accentColor: {r: 1, g: 1, b: 1, a: 1}
   - symbol: 5
     sprite: {fileID: -5764630744686293860, guid: 65039cdcf749941c7867970cdd16b7fa, type: 3}
     khmerName: 
     englishName: 
+    accentColor: {r: 1, g: 1, b: 1, a: 1}
+  classicSymbolVisuals:
+  - symbol: 0
+    sprite: {fileID: -6911403328201480731, guid: 08f8d74a58a9b4bceae3747ce8efd1fd, type: 3}
+    khmerName: 
+    englishName: 
+    accentColor: {r: 0, g: 0, b: 0, a: 0}
+  - symbol: 1
+    sprite: {fileID: -8806219925019805116, guid: 108f0b8bd549b4cbbb876a09b033bfda, type: 3}
+    khmerName: 
+    englishName: 
+    accentColor: {r: 0, g: 0, b: 0, a: 0}
+  - symbol: 2
+    sprite: {fileID: 6799639504353511723, guid: 79b615982e7ea40e4b59f3865a0f1252, type: 3}
+    khmerName: 
+    englishName: 
+    accentColor: {r: 0, g: 0, b: 0, a: 0}
+  - symbol: 3
+    sprite: {fileID: -3811339690859890762, guid: 112047892a4984a7aa272903aa18dcad, type: 3}
+    khmerName: 
+    englishName: 
+    accentColor: {r: 0, g: 0, b: 0, a: 0}
+  - symbol: 4
+    sprite: {fileID: -9051766131078771101, guid: 768db1b17104f476f996c85fed5a48da, type: 3}
+    khmerName: 
+    englishName: 
+    accentColor: {r: 0, g: 0, b: 0, a: 0}
+  - symbol: 5
+    sprite: {fileID: -8140548880892260993, guid: d60cabbb20d3a4623bd8d9fa465f525b, type: 3}
+    khmerName: 
+    englishName: 
+    accentColor: {r: 0, g: 0, b: 0, a: 0}
   tileFreeBackground: {fileID: -8727717182567113314, guid: a8e4df1c0b7d14519b08e1111611c068, type: 3}
   tileBlockedBackground: {fileID: -1405224260876409482, guid: 599288b39c0eb48e9bff7ce36d2122d3, type: 3}
   tileSelectedBackground: {fileID: 7994906525661236285, guid: 886e6cae013884632ac1bad1211be216, type: 3}
+  tileHintBackground: {fileID: 3102822923673780263, guid: bf4da1dd619dd45468915ac92d115734, type: 3}
+  classicFreeBackground: {fileID: 4324731309486620692, guid: d79f77519da53411d9a80b6c913f9903, type: 3}
+  classicBlockedBackground: {fileID: 8442958798223702871, guid: 5885087310f4e411996a1b1f8463f9c0, type: 3}
+  classicSelectedBackground: {fileID: -2272379613145786523, guid: 9f14ea9ceaf4e4c5cbbbfe18147e1f02, type: 3}
+  classicHintBackground: {fileID: 3102822923673780263, guid: bf4da1dd619dd45468915ac92d115734, type: 3}

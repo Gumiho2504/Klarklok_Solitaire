@@ -116,9 +116,9 @@ RectTransform:
   - {fileID: 4753672888296466383}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -146.83112, y: 162.05344}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 813.1689, y: -377.94656}
   m_SizeDelta: {x: 150, y: 200}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1311835756576558818
@@ -219,9 +219,11 @@ MonoBehaviour:
   symbolImage: {fileID: 3972089512838062841}
   selectedHighlight: {fileID: 5041692166119559931}
   blockedOverlay: {fileID: 4457258228549772744}
+  hintGlow: {fileID: 0}
+  selectBounceDuration: 0.1
   matchScaleDuration: 0.15
   matchFadeDuration: 0.2
-  selectBounceDuration: 0.1
+  hintPulsePeriod: 0.5
   clickSfx: {fileID: 8300000, guid: 255ec5b750057f749bc65d51c8c311c7, type: 3}
   matchSfx: {fileID: 8300000, guid: 9513bdd51b7225d48b393680a418b94d, type: 3}
 --- !u!225 &2195330377884725572
@@ -603,7 +605,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 1, g: 0.19339621, b: 0.19339621, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1

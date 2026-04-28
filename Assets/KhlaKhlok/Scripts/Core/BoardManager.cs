@@ -1,211 +1,206 @@
 using System.Collections;
 using System.Collections.Generic;
+using UnityEngine;
 using KhlaKhlok.Data;
 using KhlaKhlok.Managers;
-using UnityEngine;
-
 
 namespace KhlaKhlok.Core
 {
     /// <summary>
     /// Central game controller.
-    /// Manages the board state, turn logic, win/lose checks,
-    /// hint/shuffle/undo systems, and coin economy.
-    /// Singleton — placed on a persistent GameObject in the Game scene.
+    /// Handles all three modes: Normal, QuickPlay, Classic.
+    /// Singleton — lives in the Game scene.
     /// </summary>
     public class BoardManager : MonoBehaviour
     {
         public static BoardManager Instance { get; private set; }
 
-        // ── Inspector ──────────────────────────────────────────────────────
-        [Header("References")]
-        [SerializeField] private TileVisualsSO tileVisuals;
+        // ── Inspector ──────────────────────────────────────────────────
+        [Header("Prefab & Visuals")]
         [SerializeField] private GameObject tilePrefab;
         [SerializeField] private RectTransform boardRoot;
-
+        [SerializeField] private TileVisualsSO tileVisuals;
 
         [Header("Board Spacing")]
         [SerializeField] private float tileWidth = 60f;
         [SerializeField] private float tileHeight = 75f;
-        [SerializeField] private float layerOffset = 4f;   // px shift per Z layer
+        [SerializeField] private float layerOffset = 4f;
 
-        [Header("Systems")]
+        [Header("Power-up Costs")]
         [SerializeField] private int hintCost = 10;
         [SerializeField] private int shuffleCost = 15;
         [SerializeField] private int undoCost = 5;
-        [SerializeField] private int maxUndos = 3;
+        [SerializeField] private int maxUndos = 5;
 
         [Header("Combo")]
         [SerializeField] private int comboBaseReward = 10;
-        [SerializeField] private int comboBonusAt = 3;   // combo count threshold
+        [SerializeField] private int comboBonusAt = 3;
         [SerializeField] private int comboBonus = 5;
 
-        // ── Runtime state ──────────────────────────────────────────────────
-        private List<Tile> allTiles = new List<Tile>();
-        private Tile selectedTile;
-        private Stack<UndoRecord> undoStack = new Stack<UndoRecord>();
-        private List<Tile> hintTiles = new List<Tile>();
-        private int comboCount = 0;
-        private bool isAnimating = false;
+        // ── Runtime state ──────────────────────────────────────────────
+        private List<Tile> allTiles = new();
+        private Tile selected;
+        private Stack<(Tile a, Tile b)> undoStack = new();
+        private List<Tile> hintTiles = new();
+        private int combo;
+        private bool isAnimating;
+        private int classicScore;
 
-        private LevelDataSO currentLevel;
+        public GameMode CurrentMode { get; private set; } = GameMode.Normal;
+        public int ClassicSeed { get; private set; }
+        private List<TilePosition> classicLayout;
 
-        // ── Undo record ────────────────────────────────────────────────────
-        private class UndoRecord
-        {
-            public Tile tileA;
-            public Tile tileB;
-        }
-
-        // ── Unity lifecycle ────────────────────────────────────────────────
+        // ── Lifecycle ──────────────────────────────────────────────────
         private void Awake()
         {
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
         }
 
-        // ── Public API ─────────────────────────────────────────────────────
+        // ══════════════════════════════════════════════════════════════
+        // PUBLIC LOAD METHODS
+        // ══════════════════════════════════════════════════════════════
+
+        /// <summary>Normal mode — load a designed level.</summary>
         public void LoadLevel(LevelDataSO level)
         {
-            currentLevel = level;
+            CurrentMode = GameMode.Normal;
             ClearBoard();
-            SpawnTiles(level);
+            SpawnTiles(level.tilePositions, false);
             RefreshFreeStates();
-            UIManager.Instance?.OnLevelLoaded(level);
+            UIManager.Instance?.OnLevelLoaded(level, GameMode.Normal);
         }
+
+        /// <summary>Quick Play — load current level directly, skip level select.</summary>
+        public void LoadQuickPlay()
+        {
+            CurrentMode = GameMode.QuickPlay;
+            var level = LevelManager.Instance?.GetCurrentLevel();
+            if (level == null) { Debug.LogError("[BoardManager] No current level for Quick Play"); return; }
+            ClearBoard();
+            SpawnTiles(level.tilePositions, false);
+            RefreshFreeStates();
+            UIManager.Instance?.OnLevelLoaded(level, GameMode.QuickPlay);
+        }
+
+        /// <summary>Classic mode — random layout with a given seed.</summary>
+        public void LoadClassic(List<TilePosition> layout, int seed)
+        {
+            CurrentMode = GameMode.Classic;
+            ClassicSeed = seed;
+            classicLayout = layout;
+            classicScore = 0;
+            ClearBoard();
+            SpawnTilesSeeded(layout, seed);
+            RefreshFreeStates();
+            UIManager.Instance?.OnClassicLoaded(seed);
+        }
+
+        // ══════════════════════════════════════════════════════════════
+        // TILE INTERACTION
+        // ══════════════════════════════════════════════════════════════
 
         public void OnTileClicked(Tile clicked)
         {
             if (isAnimating) return;
             ClearHint();
 
-            // Deselect if same tile tapped again
-            if (selectedTile == clicked)
+            if (selected == clicked)
             {
-                selectedTile.SetState(TileState.Free);
-                selectedTile = null;
+                selected.SetState(TileState.Free);
+                selected = null;
                 return;
             }
 
-            // First selection
-            if (selectedTile == null)
+            if (selected == null)
             {
-                selectedTile = clicked;
+                selected = clicked;
                 clicked.SetState(TileState.Selected);
                 clicked.PlaySelectAnimation();
                 return;
             }
 
-            // Second selection — check match
-            if (selectedTile.Symbol == clicked.Symbol)
-            {
-                StartCoroutine(ProcessMatch(selectedTile, clicked));
-            }
+            if (selected.Symbol == clicked.Symbol)
+                StartCoroutine(ProcessMatch(selected, clicked));
             else
             {
-                // No match — swap selection to new tile
-                selectedTile.SetState(TileState.Free);
-                selectedTile = clicked;
+                selected.SetState(TileState.Free);
+                selected = clicked;
                 clicked.SetState(TileState.Selected);
                 clicked.PlaySelectAnimation();
-                comboCount = 0;
+                combo = 0;
             }
         }
 
-        // ── Hint ──────────────────────────────────────────────────────────
+        // ══════════════════════════════════════════════════════════════
+        // POWER-UPS
+        // ══════════════════════════════════════════════════════════════
+
         public void UseHint()
         {
             if (!CoinManager.Instance.TrySpend(hintCost)) return;
-
             ClearHint();
-            var (posA, posB) = FreeTileDetector.FindMatchingPair(allTiles);
-            if (posA == null)
-            {
-                UIManager.Instance?.ShowMessage("No matches available!");
-                return;
-            }
-
-            foreach (var t in allTiles)
-            {
-                if (t.GridPosition.Equals(posA) || t.GridPosition.Equals(posB))
-                {
-                    hintTiles.Add(t);
-                    t.PlayHintAnimation();
-                }
-            }
+            var (a, b) = FreeTileDetector.FindMatchingPair(allTiles);
+            if (a == null) { UIManager.Instance?.ShowMessage("No matches available!"); return; }
+            hintTiles.Add(a); hintTiles.Add(b);
+            a.PlayHintAnimation(); b.PlayHintAnimation();
+            UIManager.Instance?.ShowMessage("Hint: matching pair highlighted");
         }
 
-        private void ClearHint()
-        {
-            foreach (var t in hintTiles) t.StopHintAnimation();
-            hintTiles.Clear();
-        }
-
-        // ── Shuffle ───────────────────────────────────────────────────────
         public void UseShuffle()
         {
             if (!CoinManager.Instance.TrySpend(shuffleCost)) return;
-
             ClearHint();
-            selectedTile?.SetState(TileState.Free);
-            selectedTile = null;
-            comboCount = 0;
+            selected?.SetState(TileState.Free);
+            selected = null; combo = 0;
 
-            SymbolAssigner.ReshuffleResult.Clear();
+            SymbolAssigner.ReshuffleBuffer.Clear();
             SymbolAssigner.ReshuffleRemaining(allTiles);
+            foreach (var (tile, sym) in SymbolAssigner.ReshuffleBuffer)
+                tile.SetSymbol(sym);
+            SymbolAssigner.ReshuffleBuffer.Clear();
 
-            foreach (var (tile, newSym) in SymbolAssigner.ReshuffleResult)
-                tile.Init(tile.GridPosition, newSym, tileVisuals);
-
-            SymbolAssigner.ReshuffleResult.Clear();
             RefreshFreeStates();
             UIManager.Instance?.ShowMessage("Tiles shuffled!");
+            AudioManager.Instance?.PlayShuffle();
         }
 
-        // ── Undo ──────────────────────────────────────────────────────────
         public void UseUndo()
         {
-            if (undoStack.Count == 0)
-            {
-                UIManager.Instance?.ShowMessage("Nothing to undo");
-                return;
-            }
+            if (undoStack.Count == 0) { UIManager.Instance?.ShowMessage("Nothing to undo"); return; }
             if (!CoinManager.Instance.TrySpend(undoCost)) return;
 
-            var record = undoStack.Pop();
-            RestoreTile(record.tileA);
-            RestoreTile(record.tileB);
-
-            selectedTile = null;
-            comboCount = Mathf.Max(0, comboCount - 1);
+            var (a, b) = undoStack.Pop();
+            RestoreTile(a); RestoreTile(b);
+            selected = null; combo = Mathf.Max(0, combo - 1);
             RefreshFreeStates();
-            UIManager.Instance?.OnUndoCountChanged(undoStack.Count, maxUndos);
+            UIManager.Instance?.OnUndoChanged(undoStack.Count, maxUndos);
         }
 
-        private void RestoreTile(Tile t)
-        {
-            t.gameObject.SetActive(true);
-            // Reset CanvasGroup alpha
-            var cg = t.GetComponent<CanvasGroup>();
-            if (cg != null) cg.alpha = 1f;
-            t.transform.localScale = Vector3.one;
-            t.SetState(TileState.Blocked); // will be corrected by RefreshFreeStates
-        }
+        // ══════════════════════════════════════════════════════════════
+        // PRIVATE LOGIC
+        // ══════════════════════════════════════════════════════════════
 
-        // ── Match processing ──────────────────────────────────────────────
         private IEnumerator ProcessMatch(Tile a, Tile b)
         {
             isAnimating = true;
-            selectedTile = null;
+            selected = null;
 
-            undoStack.Push(new UndoRecord { tileA = a, tileB = b });
-            if (undoStack.Count > maxUndos) undoStack.Clear(); // simple cap
+            if (undoStack.Count >= maxUndos) undoStack.Clear();
+            undoStack.Push((a, b));
 
-            comboCount++;
-            int reward = comboBaseReward + (comboCount >= comboBonusAt ? comboBonus : 0);
+            combo++;
+            int reward = comboBaseReward + (combo >= comboBonusAt ? comboBonus : 0);
             CoinManager.Instance.Add(reward);
+            UIManager.Instance?.OnMatch(combo, reward);
 
-            UIManager.Instance?.OnMatch(comboCount, reward);
+            if (CurrentMode == GameMode.Classic)
+            {
+                classicScore += combo;
+                UIManager.Instance?.UpdateClassicScore(classicScore);
+            }
+
+            AudioManager.Instance?.PlayMatch();
 
             bool aDone = false, bDone = false;
             a.PlayMatchAnimation(() => { a.SetState(TileState.Removed); aDone = true; });
@@ -218,17 +213,24 @@ namespace KhlaKhlok.Core
             isAnimating = false;
         }
 
-        // ── Win / Lose ─────────────────────────────────────────────────────
         private void CheckWinLose()
         {
-            int remaining = 0;
-            foreach (var t in allTiles)
-                if (t.State != TileState.Removed) remaining++;
+            int remaining = allTiles.FindAll(t => t.State != TileState.Removed).Count;
 
             if (remaining == 0)
             {
-                int bonus = CoinManager.Instance.Add(currentLevel.coinsOnComplete);
-                UIManager.Instance?.ShowWinScreen(currentLevel.coinsOnComplete);
+                int bonus = CoinManager.Instance.Add(GetCompleteReward());
+                if (CurrentMode == GameMode.Classic)
+                {
+                    ClassicModeManager.Instance?.TrySetBest(classicScore);
+                    UIManager.Instance?.ShowClassicWin();
+                }
+                else
+                {
+                    LevelManager.Instance?.CompleteCurrentLevel();
+                    UIManager.Instance?.ShowWinScreen(GetCompleteReward());
+                    AdManager.Instance?.TryShowInterstitial();
+                }
                 return;
             }
 
@@ -236,44 +238,68 @@ namespace KhlaKhlok.Core
                 UIManager.Instance?.ShowLoseScreen();
         }
 
-        // ── Board setup ────────────────────────────────────────────────────
-        private void SpawnTiles(LevelDataSO level)
+        private int GetCompleteReward()
         {
-            var assignments = SymbolAssigner.Assign(level.tilePositions);
-
-            foreach (var (pos, sym) in assignments)
-            {
-                var go = Instantiate(tilePrefab, boardRoot);
-                var tile = go.GetComponent<Tile>();
-                tile.Init(pos, sym, tileVisuals);
-                PositionTile(go.GetComponent<RectTransform>(), pos);
-                allTiles.Add(tile);
-            }
-        }
-
-        private void PositionTile(RectTransform rt, TilePosition pos)
-        {
-            float px = pos.x * tileWidth + pos.z * layerOffset;
-            float py = pos.y * tileHeight - pos.z * layerOffset;
-            rt.anchoredPosition = new Vector2(px, -py);
-
-            // Higher Z = higher in hierarchy = renders on top
-            rt.SetSiblingIndex(pos.z * 1000 + pos.y * 100 + pos.x);
+            if (CurrentMode == GameMode.Classic) return 30;
+            return LevelManager.Instance?.GetCurrentLevel()?.coinsOnComplete ?? 50;
         }
 
         private void RefreshFreeStates()
         {
-            var occupied = new HashSet<TilePosition>();
-            foreach (var t in allTiles)
-                if (t.State != TileState.Removed) occupied.Add(t.GridPosition);
-
+            var occupied = FreeTileDetector.BuildOccupied(allTiles);
             foreach (var t in allTiles)
             {
                 if (t.State == TileState.Removed) continue;
+                if (t.State == TileState.Selected) continue;
                 bool free = FreeTileDetector.IsFree(t.GridPosition, occupied);
-                if (t.State != TileState.Selected)
-                    t.SetState(free ? TileState.Free : TileState.Blocked);
+                t.SetState(free ? TileState.Free : TileState.Blocked);
             }
+            UIManager.Instance?.UpdateTileCount(
+                allTiles.FindAll(t => t.State != TileState.Removed).Count);
+        }
+
+        private void SpawnTiles(List<TilePosition> positions, bool classicMode)
+        {
+            var assignments = SymbolAssigner.Assign(positions);
+            foreach (var (pos, sym) in assignments)
+                CreateTile(pos, sym, classicMode);
+        }
+
+        private void SpawnTilesSeeded(List<TilePosition> positions, int seed)
+        {
+            var assignments = SymbolAssigner.AssignSeeded(positions, seed);
+            foreach (var (pos, sym) in assignments)
+                CreateTile(pos, sym, true);
+        }
+
+        private void CreateTile(TilePosition pos, TileSymbol sym, bool classicMode)
+        {
+            var go = Instantiate(tilePrefab, boardRoot);
+            var tile = go.GetComponent<Tile>();
+            tile.Init(pos, sym, tileVisuals, classicMode);
+
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchoredPosition = new Vector2(
+                pos.x * tileWidth + pos.z * layerOffset,
+               -(pos.y * tileHeight - pos.z * layerOffset));
+            rt.SetSiblingIndex(pos.z * -1000 + pos.y * 100 + pos.x);
+
+            allTiles.Add(tile);
+        }
+
+        private void RestoreTile(Tile t)
+        {
+            t.gameObject.SetActive(true);
+            var cg = t.GetComponent<CanvasGroup>();
+            if (cg != null) cg.alpha = 1f;
+            t.transform.localScale = Vector3.one;
+            t.SetState(TileState.Blocked);
+        }
+
+        private void ClearHint()
+        {
+            foreach (var t in hintTiles) t.StopHintAnimation();
+            hintTiles.Clear();
         }
 
         private void ClearBoard()
@@ -283,8 +309,13 @@ namespace KhlaKhlok.Core
             allTiles.Clear();
             undoStack.Clear();
             hintTiles.Clear();
-            selectedTile = null;
-            comboCount = 0;
+            selected = null;
+            combo = 0;
+            isAnimating = false;
         }
+
+        // ── Public accessors ───────────────────────────────────────────
+        public int RemainingTiles => allTiles.FindAll(t => t.State != TileState.Removed).Count;
+        public bool HasMatch => FreeTileDetector.HasAnyMatch(allTiles);
     }
 }

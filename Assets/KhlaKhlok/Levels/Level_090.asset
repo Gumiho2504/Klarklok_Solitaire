@@ -184,6 +184,12 @@ MonoBehaviour:
   - x: 14
     y: 4
     z: 0
+  - x: 10
+    y: 2
+    z: 0
+  - x: 17
+    y: 2
+    z: 0
   - x: 13
     y: 1
     z: 1
@@ -214,18 +220,6 @@ MonoBehaviour:
   - x: 14
     y: 2
     z: 2
-  - x: 10
-    y: 2
-    z: 0
-  - x: 17
-    y: 2
-    z: 0
-  - x: 13
-    y: 0
-    z: 0
-  - x: 14
-    y: 4
-    z: 0
   - x: 3
     y: 0
     z: 4
@@ -247,4 +241,4 @@ MonoBehaviour:
   moveLimit: 0
   timeLimit: 0
   coinsOnComplete: 100
-  bonusCoinsPerExtraMove: 5
+  bonusCoinsPerExtraMove: 2

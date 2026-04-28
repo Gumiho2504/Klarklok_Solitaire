@@ -55,4 +55,4 @@ MonoBehaviour:
   moveLimit: 0
   timeLimit: 0
   coinsOnComplete: 30
-  bonusCoinsPerExtraMove: 5
+  bonusCoinsPerExtraMove: 2
